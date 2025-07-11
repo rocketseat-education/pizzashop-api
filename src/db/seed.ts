@@ -13,6 +13,8 @@ import { db } from './connection'
 import chalk from 'chalk'
 import { orderItems } from './schema/order-items'
 import { createId } from '@paralleldrive/cuid2'
+import fs from 'node:fs'
+import path from 'node:path'
 
 /**
  * Reset database
@@ -55,7 +57,7 @@ const [manager] = await db
   .insert(users)
   .values({
     name: faker.person.fullName(),
-    email: 'diego.schell.f@gmail.com',
+    email: 'manager@email.com',
     role: 'manager',
   })
   .returning()
