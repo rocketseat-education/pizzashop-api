@@ -6,9 +6,13 @@ export const authLinks = pgTable('auth_links', {
   id: text('id')
     .$defaultFn(() => createId())
     .primaryKey(),
+
   code: text('code').notNull().unique(),
+
   userId: text('user_id')
     .references(() => users.id)
-    .notNull(),
+    .notNull()
+    .unique(),
+
   createdAt: timestamp('created_at').defaultNow(),
 })

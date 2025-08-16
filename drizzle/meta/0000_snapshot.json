@@ -1,5 +1,5 @@
 {
-  "id": "efbc99a4-ccbb-4776-9ede-40486afb1cf6",
+  "id": "537370aa-2369-4fb4-91fe-e7cdb9d113cd",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -345,6 +345,13 @@
           "nullsNotDistinct": false,
           "columns": [
             "code"
+          ]
+        },
+        "auth_links_user_id_unique": {
+          "name": "auth_links_user_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "user_id"
           ]
         }
       },
