@@ -18,7 +18,7 @@
     "@paralleldrive/cuid2": "2.2.2",
     "@react-email/components": "^0.0.11",
     "dayjs": "^1.11.10",
-    "drizzle-orm": "^0.29.1",
+    "drizzle-orm": "^0.44.4",
     "drizzle-typebox": "^0.1.1",
     "elysia": "0.7.29",
     "postgres": "3.4.3",
@@ -29,15 +29,15 @@
   "devDependencies": {
     "@faker-js/faker": "8.3.1",
     "@rocketseat/eslint-config": "2.1.0",
-    "@types/pg": "8.10.9",
+    "@types/pg": "^8.15.5",
     "@types/react": "^18.2.39",
     "bun-types": "^1.0.14",
     "chalk": "5.3.0",
-    "drizzle-kit": "0.20.6",
+    "drizzle-kit": "^0.31.4",
     "eslint": "8.54.0",
     "eslint-plugin-drizzle": "^0.2.1",
     "eslint_d": "13.1.1",
-    "pg": "^8.11.3",
+    "pg": "^8.16.3",
     "typescript": "5.3.2"
   }
 }
