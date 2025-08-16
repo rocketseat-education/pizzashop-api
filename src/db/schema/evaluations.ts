@@ -8,7 +8,7 @@ export const evaluations = pgTable('evaluations', {
     .$defaultFn(() => createId())
     .primaryKey(),
   customerId: text('customer_id').references(() => users.id),
-  restaurantId: text('restaurant_id').references(() => users.id),
+  restaurantId: text('restaurant_id').references(() => restaurants.id),
   rate: integer('rate').notNull(),
   comment: text('comment'),
   createdAt: timestamp('created_at').defaultNow(),
