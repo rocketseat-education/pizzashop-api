@@ -4,10 +4,10 @@
   "version": "1.0.0",
   "main": "index.js",
   "scripts": {
-    "generate": "drizzle-kit generate:pg",
     "dev": "bun --watch src/http/server.ts",
-    "migrate": "bun src/db/migrate.ts",
-    "seed": "bun src/db/seed.ts"
+    "db:generate": "drizzle-kit generate:pg",
+    "db:migrate": "bun src/db/migrate.ts",
+    "db:seed": "bun src/db/seed.ts"
   },
   "author": "Diego Fernandes <diego.schell.f@gmail.com>",
   "license": "MIT",
