@@ -13,9 +13,10 @@ This project depends on Docker to setup database. With Docker installed, clone t
 ```sh
 bun i
 docker compose up -d
-bun migrate
-bun seed
-bun dev
+bun db:generate
+bun db:migrate
+bun db:seed
+bun db:dev
 ```
 
 ## Features

@@ -1,29 +1,36 @@
-import Elysia from 'elysia'
-import { authentication } from '../authentication'
-import { and, count, eq } from 'drizzle-orm'
-import { db } from '@/db/connection'
-import { orderItems, orders, products } from '@/db/schema'
+import { desc, eq, sum } from 'drizzle-orm'
+import type Elysia from 'elysia'
 
-export const getPopularProducts = new Elysia()
-  .use(authentication)
-  .get('/metrics/popular-products', async ({ getManagedRestaurantId }) => {
-    const restaurantId = await getManagedRestaurantId()
+import { db } from '../../db/connection'
+import { orderItems, orders, products } from '../../db/schema'
+import { auth } from '../auth'
+import { UnauthorizedError } from '../errors/unauthorized-error'
 
-    try {
+export const getPopularProducts = (app: Elysia) => {
+  return app
+    .use(auth)
+    .get('/metrics/popular-products', async ({ getCurrentUser }) => {
+      const { restaurantId } = await getCurrentUser()
+
+      if (!restaurantId) {
+        throw new UnauthorizedError()
+      }
+
       const popularProducts = await db
         .select({
           product: products.name,
-          amount: count(orderItems.id),
+          amount: sum(orderItems.quantity).mapWith(Number),
         })
         .from(orderItems)
         .leftJoin(orders, eq(orders.id, orderItems.orderId))
         .leftJoin(products, eq(products.id, orderItems.productId))
-        .where(and(eq(orders.restaurantId, restaurantId)))
+        .where(eq(orders.restaurantId, restaurantId))
         .groupBy(products.name)
+        .orderBy((fields) => {
+          return desc(fields.amount)
+        })
         .limit(5)
 
       return popularProducts
-    } catch (err) {
-      console.log(err)
-    }
-  })
+    })
+}

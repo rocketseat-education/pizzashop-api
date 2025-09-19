@@ -1,11 +1,12 @@
-import Elysia from 'elysia'
-import { authentication } from '../authentication'
-import { db } from '@/db/connection'
+import type Elysia from 'elysia'
 
-export const getProfile = new Elysia()
-  .use(authentication)
-  .get('/me', async ({ getCurrentUser }) => {
-    const { sub: userId } = await getCurrentUser()
+import { db } from '../../db/connection'
+import { auth } from '../auth'
+import { UnauthorizedError } from '../errors/unauthorized-error'
+
+export const getProfile = (app: Elysia) => {
+  return app.use(auth).get('/me', async ({ getCurrentUser }) => {
+    const { userId } = await getCurrentUser()
 
     const user = await db.query.users.findFirst({
       where(fields, { eq }) {
@@ -14,8 +15,9 @@ export const getProfile = new Elysia()
     })
 
     if (!user) {
-      throw new Error('User not found.')
+      throw new UnauthorizedError()
     }
 
     return user
   })
+}

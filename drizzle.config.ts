@@ -1,11 +1,12 @@
-import type { Config } from 'drizzle-kit'
-import { env } from '@/env'
+import { defineConfig } from 'drizzle-kit'
 
-export default {
-  schema: './src/db/schema/index.ts',
+import { env } from './src/env'
+
+export default defineConfig({
   out: './drizzle',
-  driver: 'pg',
+  schema: './src/db/schema',
+  dialect: 'postgresql',
   dbCredentials: {
-    connectionString: env.DB_URL,
+    url: env.DATABASE_URL,
   },
-} satisfies Config
+})

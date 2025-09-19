@@ -1,21 +1,24 @@
-import Elysia from 'elysia'
-import { authentication } from '../authentication'
-import { db } from '@/db/connection'
+import type Elysia from 'elysia'
 
-export const getManagedRestaurant = new Elysia()
-  .use(authentication)
-  .get('/managed-restaurant', async ({ getManagedRestaurantId }) => {
-    const restaurantId = await getManagedRestaurantId()
+import { db } from '../../db/connection'
+import { auth } from '../auth'
 
-    const restaurant = await db.query.restaurants.findFirst({
-      where(fields, { eq }) {
-        return eq(fields.id, restaurantId)
-      },
+export const getManagedRestaurant = (app: Elysia) => {
+  return app
+    .use(auth)
+    .get('/managed-restaurant', async ({ getCurrentUser }) => {
+      const { restaurantId } = await getCurrentUser()
+
+      if (!restaurantId) {
+        throw new Error('User is not a manager.')
+      }
+
+      const managedRestaurant = await db.query.restaurants.findFirst({
+        where(fields, { eq }) {
+          return eq(fields.id, restaurantId)
+        },
+      })
+
+      return managedRestaurant
     })
-
-    if (!restaurant) {
-      throw new Error('Restaurant not found.')
-    }
-
-    return restaurant
-  })
+}

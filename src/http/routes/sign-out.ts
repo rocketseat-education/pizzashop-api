@@ -1,8 +1,8 @@
-import Elysia from 'elysia'
-import { authentication } from '../authentication'
+import type Elysia from 'elysia'
+import { auth } from '../auth'
 
-export const signOut = new Elysia()
-  .use(authentication)
-  .post('/sign-out', async ({ signOut }) => {
-    signOut()
+export const signOut = (app: Elysia) => {
+  return app.use(auth).post('/sign-out', ({ signOut: internalSignOut }) => {
+    internalSignOut()
   })
+}

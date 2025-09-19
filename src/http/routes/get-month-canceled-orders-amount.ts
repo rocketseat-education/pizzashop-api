@@ -1,62 +1,66 @@
-import Elysia from 'elysia'
-import { authentication } from '../authentication'
-import { and, count, eq, gte, sql } from 'drizzle-orm'
 import dayjs from 'dayjs'
-import { db } from '@/db/connection'
-import { orders } from '@/db/schema'
+import { and, count, eq, gte, sql } from 'drizzle-orm'
+import type Elysia from 'elysia'
 
-export const getMonthCanceledOrdersAmount = new Elysia()
-  .use(authentication)
-  .get(
-    '/metrics/month-canceled-orders-amount',
-    async ({ getManagedRestaurantId }) => {
-      const restaurantId = await getManagedRestaurantId()
+import { db } from '../../db/connection'
+import { orders } from '../../db/schema'
+import { auth } from '../auth'
+import { UnauthorizedError } from '../errors/unauthorized-error'
 
-      const today = dayjs()
-      const lastMonth = today.subtract(1, 'month')
-      const startOfLastMonth = lastMonth.startOf('month')
+export const getMonthCanceledOrdersAmount = (app: Elysia) => {
+  return app
+    .use(auth)
+    .get(
+      '/metrics/month-canceled-orders-amount',
+      async ({ getCurrentUser }) => {
+        const { restaurantId } = await getCurrentUser()
 
-      /**
-       * January is ZERO, that's why we need to sum 1 to get the actual month
-       */
-      const lastMonthWithYear = lastMonth.format('YYYY-MM')
-      const currentMonthWithYear = today.format('YYYY-MM')
+        if (!restaurantId) {
+          throw new UnauthorizedError()
+        }
 
-      const ordersPerMonth = await db
-        .select({
-          monthWithYear: sql<string>`TO_CHAR(${orders.createdAt}, 'YYYY-MM')`,
-          amount: count(orders.id),
+        const today = dayjs()
+        const lastMoth = today.subtract(1, 'month')
+        const startOfLastMoth = lastMoth.startOf('month')
+
+        const lastMothWithYear = lastMoth.format('YYYY-MM')
+        const currentMothWithYear = lastMoth.format('YYYY-MM')
+
+        const ordersPerMonth = await db
+          .select({
+            monthWithYear: sql<string>`TO_CHAR(${orders.createdAt}, 'YYYY-MM')`,
+            amount: count(),
+          })
+          .from(orders)
+          .where(
+            and(
+              eq(orders.restaurantId, restaurantId),
+              eq(orders.status, 'canceled'),
+              gte(orders.createdAt, startOfLastMoth.toDate())
+            )
+          )
+          .groupBy(sql`TO_CHAR(${orders.createdAt}, 'YYYY-MM')`)
+
+        const currentMothOrdersAmount = ordersPerMonth.find((orderPerMonth) => {
+          return orderPerMonth.monthWithYear === currentMothWithYear
         })
-        .from(orders)
-        .where(
-          and(
-            eq(orders.restaurantId, restaurantId),
-            eq(orders.status, 'canceled'),
-            gte(orders.createdAt, startOfLastMonth.toDate()),
-          ),
-        )
-        .groupBy(sql`TO_CHAR(${orders.createdAt}, 'YYYY-MM')`)
-        .having(({ amount }) => gte(amount, 1))
 
-      const currentMonthOrdersAmount = ordersPerMonth.find((ordersInMonth) => {
-        return ordersInMonth.monthWithYear === currentMonthWithYear
-      })
+        const lastMonthOrdersAmount = ordersPerMonth.find((orderPerMonth) => {
+          return orderPerMonth.monthWithYear === lastMothWithYear
+        })
 
-      const lastMonthOrdersAmount = ordersPerMonth.find((ordersInMonth) => {
-        return ordersInMonth.monthWithYear === lastMonthWithYear
-      })
+        const diffFromLastMoth =
+          currentMothOrdersAmount && lastMonthOrdersAmount
+            ? (currentMothOrdersAmount.amount * 100) /
+              lastMonthOrdersAmount.amount
+            : null
 
-      const diffFromLastMonth =
-        lastMonthOrdersAmount && currentMonthOrdersAmount
-          ? (currentMonthOrdersAmount.amount * 100) /
-            lastMonthOrdersAmount.amount
-          : null
-
-      return {
-        amount: currentMonthOrdersAmount?.amount ?? 0,
-        diffFromLastMonth: diffFromLastMonth
-          ? Number((diffFromLastMonth - 100).toFixed(2))
-          : 0,
+        return {
+          amount: currentMothOrdersAmount?.amount,
+          diffFromLastMoth: diffFromLastMoth
+            ? Number((diffFromLastMoth - 100).toFixed(2))
+            : 0,
+        }
       }
-    },
-  )
+    )
+}

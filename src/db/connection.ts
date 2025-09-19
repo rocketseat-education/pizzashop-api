@@ -1,8 +1,10 @@
 import { drizzle } from 'drizzle-orm/postgres-js'
 import postgres from 'postgres'
-import { env } from '@/env'
+
+import { env } from '../env'
+
+// biome-ignore lint/performance/noNamespaceImport: schema
 import * as schema from './schema'
 
-const client = postgres(env.DB_URL)
-
-export const db = drizzle(client, { schema })
+const connection = postgres(env.DATABASE_URL)
+export const db = drizzle({ client: connection, schema })

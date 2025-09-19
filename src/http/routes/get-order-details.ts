@@ -1,66 +1,70 @@
-import Elysia, { t } from 'elysia'
-import { authentication } from '../authentication'
-import { db } from '@/db/connection'
-import { UnauthorizedError } from './errors/unauthorized-error'
-import { NotAManagerError } from './errors/not-a-manager-error'
+import { type Elysia, t } from 'elysia'
 
-export const getOrderDetails = new Elysia().use(authentication).get(
-  '/orders/:id',
-  async ({ getCurrentUser, params }) => {
-    const { id: orderId } = params
-    const { restaurantId } = await getCurrentUser()
+import { db } from '../../db/connection'
+import { auth } from '../auth'
+import { UnauthorizedError } from '../errors/unauthorized-error'
 
-    if (!restaurantId) {
-      throw new NotAManagerError()
-    }
+export const getOrderDetails = (app: Elysia) => {
+  return app.use(auth).get(
+    '/orders/:orderId',
+    async ({ getCurrentUser, params, set }) => {
+      const { orderId } = params
+      const { restaurantId } = await getCurrentUser()
 
-    const order = await db.query.orders.findFirst({
-      columns: {
-        id: true,
-        createdAt: true,
-        status: true,
-        totalInCents: true,
-      },
-      with: {
-        customer: {
-          columns: {
-            name: true,
-            phone: true,
-            email: true,
-          },
+      if (!restaurantId) {
+        throw new UnauthorizedError()
+      }
+
+      const order = await db.query.orders.findFirst({
+        columns: {
+          id: true,
+          status: true,
+          totalInCents: true,
+          createdAt: true,
         },
-        orderItems: {
-          columns: {
-            id: true,
-            priceInCents: true,
-            quantity: true,
+        with: {
+          customer: {
+            columns: {
+              name: true,
+              phone: true,
+              email: true,
+            },
           },
-          with: {
-            product: {
-              columns: {
-                name: true,
+          orderItems: {
+            columns: {
+              id: true,
+              priceInCents: true,
+              quantity: true,
+            },
+            with: {
+              product: {
+                columns: {
+                  name: true,
+                },
               },
             },
           },
         },
-      },
-      where(fields, { eq, and }) {
-        return and(
-          eq(fields.id, orderId),
-          eq(fields.restaurantId, restaurantId),
-        )
-      },
-    })
+        where(fields, { eq, and }) {
+          return and(
+            eq(fields.id, orderId),
+            eq(fields.restaurantId, restaurantId)
+          )
+        },
+      })
 
-    if (!order) {
-      throw new UnauthorizedError()
+      if (!order) {
+        set.status = 400
+
+        return { message: 'Order not found.' }
+      }
+
+      return order
+    },
+    {
+      params: t.Object({
+        orderId: t.String(),
+      }),
     }
-
-    return order
-  },
-  {
-    params: t.Object({
-      id: t.String(),
-    }),
-  },
-)
+  )
+}

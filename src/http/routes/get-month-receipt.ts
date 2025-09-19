@@ -1,57 +1,61 @@
-import Elysia from 'elysia'
-import { authentication } from '../authentication'
-import { and, eq, gte, sql, sum } from 'drizzle-orm'
 import dayjs from 'dayjs'
-import { db } from '@/db/connection'
-import { orders } from '@/db/schema'
+import { and, eq, gte, sql, sum } from 'drizzle-orm'
+import type Elysia from 'elysia'
 
-export const getMonthReceipt = new Elysia()
-  .use(authentication)
-  .get('/metrics/month-receipt', async ({ getManagedRestaurantId }) => {
-    const restaurantId = await getManagedRestaurantId()
+import { db } from '../../db/connection'
+import { orders } from '../../db/schema'
+import { auth } from '../auth'
+import { UnauthorizedError } from '../errors/unauthorized-error'
 
-    const today = dayjs()
-    const lastMonth = today.subtract(1, 'month')
-    const startOfLastMonth = lastMonth.startOf('month')
+export const getMonthReceipt = (app: Elysia) => {
+  return app
+    .use(auth)
+    .get('/metrics/month-receipt', async ({ getCurrentUser }) => {
+      const { restaurantId } = await getCurrentUser()
 
-    /**
-     * January is ZERO, that's why we need to sum 1 to get the actual month
-     */
-    const lastMonthWithYear = lastMonth.format('YYYY-MM')
-    const currentMonthWithYear = today.format('YYYY-MM')
+      if (!restaurantId) {
+        throw new UnauthorizedError()
+      }
 
-    const monthsReceipts = await db
-      .select({
-        monthWithYear: sql<string>`TO_CHAR(${orders.createdAt}, 'YYYY-MM')`,
-        receipt: sum(orders.totalInCents).mapWith(Number),
+      const today = dayjs()
+      const lastMoth = today.subtract(1, 'month')
+      const startOfLastMoth = lastMoth.startOf('month')
+
+      const lastMothWithYear = lastMoth.format('YYYY-MM')
+      const currentMothWithYear = lastMoth.format('YYYY-MM')
+
+      const monthsReceipts = await db
+        .select({
+          monthWithYear: sql<string>`TO_CHAR(${orders.createdAt}, 'YYYY-MM')`,
+          receipt: sum(orders.totalInCents).mapWith(Number),
+        })
+        .from(orders)
+        .where(
+          and(
+            eq(orders.restaurantId, restaurantId),
+            gte(orders.createdAt, startOfLastMoth.toDate())
+          )
+        )
+        .groupBy(sql`TO_CHAR(${orders.createdAt}, 'YYYY-MM')`)
+
+      const currentMothReceipt = monthsReceipts.find((mothReceipt) => {
+        return mothReceipt.monthWithYear === currentMothWithYear
       })
-      .from(orders)
-      .where(
-        and(
-          eq(orders.restaurantId, restaurantId),
-          gte(orders.createdAt, startOfLastMonth.toDate()),
-        ),
-      )
-      .groupBy(sql`TO_CHAR(${orders.createdAt}, 'YYYY-MM')`)
-      .having(({ receipt }) => gte(receipt, 1))
 
-    const currentMonthReceipt = monthsReceipts.find((monthReceipt) => {
-      return monthReceipt.monthWithYear === currentMonthWithYear
+      const lastMothReceipt = monthsReceipts.find((mothReceipt) => {
+        return mothReceipt.monthWithYear === lastMothWithYear
+      })
+
+      const diffFromLastMoth =
+        currentMothReceipt && lastMothReceipt
+          ? (currentMothReceipt.receipt * 100) / lastMothReceipt.receipt
+          : null
+
+      return {
+        receipt: currentMothReceipt?.receipt,
+        diffFromLastMoth: diffFromLastMoth
+          ? Number((diffFromLastMoth - 100).toFixed(2))
+          : 0,
+      }
     })
-
-    const lastMonthReceipt = monthsReceipts.find((monthReceipt) => {
-      return monthReceipt.monthWithYear === lastMonthWithYear
-    })
-
-    const diffFromLastMonth =
-      lastMonthReceipt && currentMonthReceipt
-        ? (currentMonthReceipt.receipt * 100) / lastMonthReceipt.receipt
-        : null
-
-    return {
-      receipt: currentMonthReceipt?.receipt ?? 0,
-      diffFromLastMonth: diffFromLastMonth
-        ? Number((diffFromLastMonth - 100).toFixed(2))
-        : 0,
-    }
-  })
+}
