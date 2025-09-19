@@ -1,49 +1,57 @@
-import Elysia, { t } from 'elysia'
 import dayjs from 'dayjs'
-import { authentication } from '../authentication'
-import { db } from '@/db/connection'
-import { authLinks } from '@/db/schema'
 import { eq } from 'drizzle-orm'
-import { UnauthorizedError } from './errors/unauthorized-error'
+import { type Elysia, t } from 'elysia'
 
-export const authenticateFromLink = new Elysia().use(authentication).get(
-  '/auth-links/authenticate',
-  async ({ signUser, query, set }) => {
-    const { code, redirect } = query
+import { db } from '../../db/connection'
+import { authLinks } from '../../db/schema'
 
-    const authLinkFromCode = await db.query.authLinks.findFirst({
-      where(fields, { eq }) {
-        return eq(fields.code, code)
-      },
-    })
+import { auth } from '../auth'
 
-    if (!authLinkFromCode) {
-      throw new UnauthorizedError()
+export const authenticateFromLink = (app: Elysia) => {
+  return app.use(auth).get(
+    '/auth-links/authenticate',
+    async ({ query, redirect: redirection, signUser }) => {
+      const { code, redirect } = query
+
+      const authLinkFromCode = await db.query.authLinks.findFirst({
+        where(fields, { eq }) {
+          return eq(fields.code, code)
+        },
+      })
+
+      if (!authLinkFromCode) {
+        throw new Error('Auth link not found.')
+      }
+
+      const daysSinceAuthLinkWasCreated = dayjs().diff(
+        authLinkFromCode.createdAt,
+        'days'
+      )
+
+      if (daysSinceAuthLinkWasCreated > 7) {
+        throw new Error('Auth link expired, please generate a new one.')
+      }
+
+      const managedRestaurant = await db.query.restaurants.findFirst({
+        where(fields, { eq }) {
+          return eq(fields.managerId, authLinkFromCode.userId)
+        },
+      })
+
+      signUser({
+        sub: authLinkFromCode.userId,
+        restaurantId: managedRestaurant?.id,
+      })
+
+      await db.delete(authLinks).where(eq(authLinks.code, code))
+
+      // return redirection(redirect)
+    },
+    {
+      query: t.Object({
+        code: t.String(),
+        redirect: t.String(),
+      }),
     }
-
-    if (dayjs().diff(authLinkFromCode.createdAt, 'days') > 7) {
-      throw new UnauthorizedError()
-    }
-
-    const managedRestaurant = await db.query.restaurants.findFirst({
-      where(fields, { eq }) {
-        return eq(fields.managerId, authLinkFromCode.userId)
-      },
-    })
-
-    await signUser({
-      sub: authLinkFromCode.userId,
-      restaurantId: managedRestaurant?.id,
-    })
-
-    await db.delete(authLinks).where(eq(authLinks.code, code))
-
-    set.redirect = redirect
-  },
-  {
-    query: t.Object({
-      code: t.String(),
-      redirect: t.String(),
-    }),
-  },
-)
+  )
+}
