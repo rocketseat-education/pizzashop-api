@@ -1,57 +1,53 @@
-import Elysia, { t } from 'elysia'
-import { authentication } from '../authentication'
-import { db } from '@/db/connection'
-import { orders } from '@/db/schema'
 import { eq } from 'drizzle-orm'
+import { type Elysia, t } from 'elysia'
 
-export const cancelOrder = new Elysia().use(authentication).patch(
-  '/orders/:id/cancel',
-  async ({ getCurrentUser, set, params }) => {
-    const { id: orderId } = params
-    const { restaurantId } = await getCurrentUser()
+import { db } from '../../db/connection'
+import { orders } from '../../db/schema'
+import { auth } from '../auth'
+import { UnauthorizedError } from '../errors/unauthorized-error'
 
-    if (!restaurantId) {
-      set.status = 401
+export const cancelOrder = (app: Elysia) => {
+  return app.use(auth).patch(
+    '/orders/:orderId/cancel',
+    async ({ getCurrentUser, set, params }) => {
+      const { orderId } = params
+      const { restaurantId } = await getCurrentUser()
 
-      throw new Error('User is not a restaurant manager.')
-    }
-
-    const order = await db.query.orders.findFirst({
-      where(fields, { eq, and }) {
-        return and(
-          eq(fields.id, orderId),
-          eq(fields.restaurantId, restaurantId),
-        )
-      },
-    })
-
-    if (!order) {
-      set.status = 401
-
-      throw new Error('Order not found under the user managed restaurant.')
-    }
-
-    if (!['pending', 'processing'].includes(order.status)) {
-      set.status = 400
-
-      return {
-        code: 'STATUS_NOT_VALID',
-        message: 'O pedido não pode ser cancelado depois de ser enviado.',
+      if (!restaurantId) {
+        throw new UnauthorizedError()
       }
-    }
 
-    await db
-      .update(orders)
-      .set({
-        status: 'canceled',
+      const order = await db.query.orders.findFirst({
+        // biome-ignore lint/nursery/noShadow: role
+        where(fields, { eq, and }) {
+          return and(
+            eq(fields.id, orderId),
+            eq(fields.restaurantId, restaurantId)
+          )
+        },
       })
-      .where(eq(orders.id, orderId))
 
-    set.status = 204
-  },
-  {
-    params: t.Object({
-      id: t.String(),
-    }),
-  },
-)
+      if (!order) {
+        set.status = 400
+
+        return { message: 'Order not found.' }
+      }
+
+      if (!['pending', 'processing'].includes(order.status)) {
+        set.status = 400
+
+        return { message: 'You cannot cancel orders after dispatch.' }
+      }
+
+      await db
+        .update(orders)
+        .set({ status: 'canceled' })
+        .where(eq(orders.id, orderId))
+    },
+    {
+      params: t.Object({
+        orderId: t.String(),
+      }),
+    }
+  )
+}
