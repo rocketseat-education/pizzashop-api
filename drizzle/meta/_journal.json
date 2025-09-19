@@ -5,8 +5,50 @@
     {
       "idx": 0,
       "version": "7",
-      "when": 1755369572790,
-      "tag": "0000_friendly_ultimates",
+      "when": 1755599225803,
+      "tag": "0000_wise_george_stacy",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1755610888531,
+      "tag": "0001_talented_captain_stacy",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1757950590179,
+      "tag": "0002_great_vanisher",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1758015484234,
+      "tag": "0003_closed_misty_knight",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1758113091871,
+      "tag": "0004_aberrant_wasp",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1758113181715,
+      "tag": "0005_harsh_namorita",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1758319416723,
+      "tag": "0006_wooden_squadron_supreme",
       "breakpoints": true
     }
   ]
