@@ -4,8 +4,8 @@
   "version": "1.0.0",
   "main": "index.js",
   "scripts": {
-    "generate": "drizzle-kit generate:pg",
     "dev": "bun --watch src/http/server.ts",
+    "generate": "bun x drizzle-kit generate:pg",
     "migrate": "bun src/db/migrate.ts",
     "seed": "bun src/db/seed.ts"
   },
@@ -18,6 +18,7 @@
     "@paralleldrive/cuid2": "2.2.2",
     "@react-email/components": "^0.0.11",
     "dayjs": "^1.11.10",
+    "dotenv": "^17.3.1",
     "drizzle-orm": "^0.29.1",
     "drizzle-typebox": "^0.1.1",
     "elysia": "0.7.29",
