@@ -1,5 +1,5 @@
 {
-  "id": "60c76ab9-6e60-4aa3-936c-e3911f3f40ba",
+  "id": "92b92b38-adb0-4479-ad8f-739661ef4b00",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "5",
   "dialect": "pg",
@@ -57,7 +57,15 @@
       "indexes": {},
       "foreignKeys": {},
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {}
+      "uniqueConstraints": {
+        "users_email_unique": {
+          "name": "users_email_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "email"
+          ]
+        }
+      }
     },
     "restaurants": {
       "name": "restaurants",
@@ -476,7 +484,6 @@
       "name": "order_status",
       "values": {
         "pending": "pending",
-        "approved": "approved",
         "canceled": "canceled",
         "processing": "processing",
         "delivering": "delivering",
